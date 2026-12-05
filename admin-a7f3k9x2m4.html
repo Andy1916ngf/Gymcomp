@@ -107,7 +107,6 @@ const app = initializeApp(firebaseConfig);
 const db = getDatabase(app);
 const auth = getAuth(app);
 
-// --- Auth ---
 const authStatus = document.getElementById('auth-status');
 try {
   await signInAnonymously(auth);
@@ -157,11 +156,13 @@ let currentPoolKey = null;
 let currentPoolData = null;
 let poolUnsub = null;
 
+// Lyssna på alla lag i realtid (uppdaterar cachen i bakgrunden)
 onValue(ref(db, 'teams'), snap => {
   teamsCache = snap.val() || {};
-  renderState();
+  renderState(); // Uppdatera vyn om vi redan har en pool vald
 });
 
+// Lyssna på pool-listan för dropdownen
 onValue(ref(db, 'pools'), snap => {
   const pools = snap.val() || {};
   const prev = poolSelect.value;
@@ -172,11 +173,31 @@ onValue(ref(db, 'pools'), snap => {
   if (prev && pools[prev]) poolSelect.value = prev;
 });
 
-poolSelect.addEventListener('change', () => {
+// När användaren byter pool: hämta färsk data för både pool OCH teams
+poolSelect.addEventListener('change', async () => {
   if (poolUnsub) { poolUnsub(); poolUnsub = null; }
   currentPoolKey = poolSelect.value || null;
   currentPoolData = null;
+  
   if (!currentPoolKey) { renderState(); return; }
+
+  stateEl.innerHTML = '<span class="meta">Hämtar data...</span>';
+
+  try {
+    const [pSnap, tSnap] = await Promise.all([
+      get(ref(db, `pools/${currentPoolKey}`)),
+      get(ref(db, 'teams'))
+    ]);
+    currentPoolData = pSnap.val();
+    teamsCache = tSnap.val() || {}; // Tvinga in färsk data i cachen
+    renderState();
+  } catch (e) {
+    console.error("Kunde inte hämta data:", e);
+    stateEl.innerHTML = '<span class="err">Kunde inte hämta data från databasen. Kolla konsolen.</span>';
+    return;
+  }
+
+  // Lyssna sedan på realtidsändringar för just denna pool
   poolUnsub = onValue(ref(db, `pools/${currentPoolKey}`), snap => {
     currentPoolData = snap.val();
     renderState();
@@ -219,7 +240,6 @@ function renderState() {
   if (status === 'active') { nextBtn.disabled = false; finishBtn.disabled = false; }
   if (status === 'finished') resetBtn.disabled = false;
 
-  // Om kön är slut
   if (status === 'active' && idx >= queue.length) {
     nextBtn.disabled = true;
   }
@@ -279,7 +299,7 @@ document.getElementById('template-btn').addEventListener('click', () => {
   setupJson.value = JSON.stringify({
     pools: {
       "pool-1-a7f3k9": {
-        name: "Pool 1",
+        name: "RegionFemman Pool 1",
         queue: ["lag-1", "lag-2", "lag-3", "lag-4"]
       }
     },
@@ -320,6 +340,11 @@ document.getElementById('import-btn').addEventListener('click', async () => {
     await set(ref(db, 'display'), displays);
     importStatus.textContent = '✓ Import klar! Välj pool ovan och klicka Starta.';
     importStatus.className = 'ok';
+    
+    // Trigga en uppdatering av gränssnittet efter import
+    if (poolSelect.value) {
+      poolSelect.dispatchEvent(new Event('change'));
+    }
   } catch (e) {
     importStatus.textContent = '✗ Fel: ' + e.message;
     importStatus.className = 'err';
