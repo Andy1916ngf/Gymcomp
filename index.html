@@ -44,6 +44,15 @@
   .floor h3 { color: rgba(11,42,74,.7); }
   .floor .team { font-size: 2.8rem; }
   .floor .branch { color: var(--floor-text); }
+  
+  /* Två lag i hallen */
+  .hall-container { display: flex; gap: 16px; }
+  .hall-item {
+    flex: 1; background: rgba(255,255,255,.05); padding: 16px; border-radius: 12px;
+  }
+  .hall-item .team { font-size: 1.6rem; }
+  .hall-item .branch { font-size: 1.05rem; }
+
   .upcoming-list { list-style: none; counter-reset: team; }
   .upcoming-list li {
     counter-increment: team; padding: 10px 14px;
@@ -67,6 +76,7 @@
   @media (max-width: 768px) {
     .section .team { font-size: 1.5rem; }
     .floor .team { font-size: 2rem; }
+    .hall-container { flex-direction: column; }
   }
 </style>
 </head>
@@ -78,7 +88,7 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.0/firebase-app.js";
 import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/10.7.0/firebase-database.js";
 
-// === FYLL I DIN FIREBASE-KONFIG HÄR ===
+// === DIN FIREBASE-KONFIG ===
 const firebaseConfig = {
   apiKey: "AIzaSyAlJRklgw55LL6ycuVzuVInIffiYLAFME4",
   authDomain: "gymcomp-andy.firebaseapp.com",
@@ -119,7 +129,6 @@ function render(pools) {
     return;
   }
 
-  // Sortera: aktiva först
   entries.sort((a, b) => {
     const order = { active: 0, idle: 1, finished: 2 };
     return (order[a[1]?.status] ?? 3) - (order[b[1]?.status] ?? 3);
@@ -142,10 +151,23 @@ function render(pools) {
       `<li><span class="name">${escapeHtml(t.name)}</span><span class="branch">${escapeHtml(t.branch)}</span></li>`
     ).join('');
 
+    // Bygg hall-sektionen med de två lagen
+    let hallHtml = `<div class="section">
+      <h3>Redo i hallen</h3>
+      <div class="hall-container">
+        <div class="hall-item">
+          ${p.hall1 ? `<div class="team">${escapeHtml(p.hall1.name)}</div><div class="branch">${escapeHtml(p.hall1.branch)}</div>` : `<div class="team empty">–</div>`}
+        </div>
+        <div class="hall-item">
+          ${p.hall2 ? `<div class="team">${escapeHtml(p.hall2.name)}</div><div class="branch">${escapeHtml(p.hall2.branch)}</div>` : `<div class="team empty">–</div>`}
+        </div>
+      </div>
+    </div>`;
+
     return `<div class="pool-card">
       <h2>${poolName}</h2>
       ${teamBlock('På golvet', p.floor, 'floor')}
-      ${teamBlock('Redo i hallen', p.hall)}
+      ${hallHtml}
       ${teamBlock('Gör dig redo', p.prepare)}
       ${upcoming ? `<div class="section"><h3>Kön</h3><ul class="upcoming-list">${upcoming}</ul></div>` : ''}
     </div>`;
