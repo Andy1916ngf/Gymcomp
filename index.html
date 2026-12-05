@@ -78,12 +78,33 @@
     .floor .team { font-size: 2rem; }
     .hall-container { flex-direction: column; }
   }
+  /* Logo/Footer i botten */
+  .footer-logo {
+    text-align: center;
+    margin-top: 40px;
+    margin-bottom: 20px;
+    padding-top: 20px;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+  }
+  .footer-logo img {
+    max-width: 100%;
+    height: auto;
+    max-height: 150px; /* Justera höjden efter behov */
+    opacity: 0.9;
+  }
 </style>
 </head>
 <body>
 <header><h1>Poolöversikt</h1></header>
 <main id="pools"><div class="waiting">Ansluter...</div></main>
-
+<footer class="footer-logo">
+  <!-- Om bilden ligger i samma mapp som index.html: -->
+  <img src="IMG_0104.jpeg" alt="Gymnastiklogga">
+  
+  <!-- Om du hellre vill använda en absolut länk (Raw GitHub), använd denna istället:
+  <img src="https://raw.githubusercontent.com/Andy1916ngf/Gymcomp/main/IMG_0104.jpeg" alt="Gymnastiklogga">
+  -->
+</footer>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.0/firebase-app.js";
 import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/10.7.0/firebase-database.js";
